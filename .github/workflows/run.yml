@@ -12,3 +12,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Execute
         run: python3 main.py
+      - name: Natijani yuklash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          test -d output && [ -n "$(find output -maxdepth 1 -type f -size +0c)" ] || { echo "Xatolik: output/ bo'sh!"; exit 1; }
+          gh release delete output --yes --cleanup-tag 2>/dev/null || true
+          gh release create output $(find output -maxdepth 1 -type f -size +0c) --title "Tayyor natija" --notes "Avtomatik QA tekshiruvidan o'tgan yakuniy natija"
