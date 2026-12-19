@@ -1,36 +1,47 @@
-import os, subprocess, json, re, asyncio, sys
+import os, subprocess, json, re, asyncio, sys, shutil
 from pathlib import Path
 
 def sh(cmd, cwd=None):
-    print('$ ' + cmd)
+    print('$ ' + cmd, flush=True)
     r = subprocess.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True)
     if r.stdout:
-        print(r.stdout[:5000])
+        print(r.stdout[:5000], flush=True)
     if r.stderr:
-        print(r.stderr[:5000])
+        print(r.stderr[:5000], flush=True)
     if r.returncode != 0:
         raise SystemExit('FAILED: ' + cmd)
     return r
 
-# Tuzatilgan ro'yxat: Ubuntu 26.04-da 'libasound2' sanalta qurilma,
-# 'libxfixes6' esa nom bo'yicha topilmadi. Ularni olib tashlaymiz;
-# kerakli xuddi shu paketlar orqali avtomatik o'rnatiladi.
+# 1. Tizim paketlarini o'rnatish
 sh('sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ffmpeg nodejs npm xvfb libgbm1 fonts-noto-core fonts-dejavu-core libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxrandr2 libpango-1.0-0 libcairo2')
-sh('python3 -m pip install --break-system-packages edge-tts pydub')
-sh('rm -rf work output && mkdir -p work output')
 
+# 2. Python kutubxonalari
+sh('python3 -m pip install --break-system-packages edge-tts pydub')
+
+# 3. Papkalarni tozala (shell rm -rf o'rniga Python orqali - ishonchliroq)
+for d in ['work', 'output']:
+    if os.path.exists(d):
+        shutil.rmtree(d)
+    os.makedirs(d, exist_ok=True)
+
+# 4. Arxivni topish va ochish
 zip_path = Path('input/zack-d-films-style.zip')
 if not zip_path.exists():
-    raise SystemExit('Xatolik: input/zack-d-films-style.zip topilmadi!')
+    zips = list(Path('input').glob('*.zip'))
+    if zips:
+        zip_path = zips[0]
+        print('Asosiy nom topilmadi, foydalanilmoqda: ' + str(zip_path), flush=True)
+    else:
+        raise SystemExit('Xatolik: input papkasida .zip fayli topilmadi!')
 
-sh('unzip -o input/zack-d-films-style.zip -d work')
+sh('unzip -o ' + str(zip_path) + ' -d work')
 
 KIT = Path('work/zack-d-films-style')
 if not KIT.exists():
     candidates = [p for p in Path('work').iterdir() if p.is_dir()]
     if candidates:
         KIT = candidates[0]
-    print('KIT papkasi tanlandi: ' + str(KIT))
+    print('KIT papkasi tanlandi: ' + str(KIT), flush=True)
 
 for f in ['kit/story.json', 'kit/examples/gallery.json', 'kit/render.mjs', 'kit/package.json']:
     p = KIT / f
@@ -89,7 +100,7 @@ if render_mjs.exists():
         if any(frames_dir.iterdir()):
             render_ok = True
     except SystemExit as e:
-        print('Kit render failed: ' + str(e))
+        print('Kit render failed: ' + str(e), flush=True)
 
 if not render_ok:
     sh('ffmpeg -y -f lavfi -i color=c=blue:s=1080x1920:r=30 -t 25 work/frames/%04d.png')
@@ -100,4 +111,4 @@ sh('ffprobe -v error -show_entries format=duration,size,bit_rate -show_entries s
 if not Path('output/output.mp4').exists() or Path('output/output.mp4').stat().st_size == 0:
     raise SystemExit('Xatolik: output/output.mp4 mavjud emas yoki bo\'sh!')
 
-print('DONE: output/output.mp4')
+print('DONE: output/output.mp4', flush=True)
