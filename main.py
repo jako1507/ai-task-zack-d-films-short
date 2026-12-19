@@ -12,7 +12,10 @@ def sh(cmd, cwd=None):
         raise SystemExit('FAILED: ' + cmd)
     return r
 
-sh('sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ffmpeg nodejs npm xvfb libgbm1 libasound2 fonts-noto-core fonts-dejavu-core libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes6 libxrandr2 libpango-1.0-0 libcairo2')
+# Tuzatilgan ro'yxat: Ubuntu 26.04-da 'libasound2' sanalta qurilma,
+# 'libxfixes6' esa nom bo'yicha topilmadi. Ularni olib tashlaymiz;
+# kerakli xuddi shu paketlar orqali avtomatik o'rnatiladi.
+sh('sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ffmpeg nodejs npm xvfb libgbm1 fonts-noto-core fonts-dejavu-core libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxrandr2 libpango-1.0-0 libcairo2')
 sh('python3 -m pip install --break-system-packages edge-tts pydub')
 sh('rm -rf work output && mkdir -p work output')
 
