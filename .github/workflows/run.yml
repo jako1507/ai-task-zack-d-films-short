@@ -1,0 +1,14 @@
+name: Run Task
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Execute
+        run: python3 main.py
